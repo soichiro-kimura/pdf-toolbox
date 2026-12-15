@@ -39,3 +39,7 @@ a{color:var(--link)}
   .seg input:checked+span{border-color:#6d9ff9;color:var(--selection-ink)}
   button.primary:disabled{background:#303b4c;border-color:#303b4c;color:#a6b0bf}
 }
+
+/* Booklet restoration */
+.mode-select{max-width:560px;margin:0 0 24px}.mode-select .seg span{font-size:.9rem;font-weight:600}.mode-select:disabled{opacity:.6}#preview-heading{font:inherit;color:inherit}#restore-guide p{font-size:.88rem}#restore-guide .note{font-size:.79rem}.face-label{overflow-wrap:anywhere}
+@media(max-width:680px){.mode-select{margin-bottom:20px}.mode-select .seg span{padding:10px 6px;font-size:.84rem}}
