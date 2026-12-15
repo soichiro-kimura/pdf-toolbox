@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="PDFを端末内で冊子印刷用に面付け。A3・A4・B4・B5、左開き・右開きに対応。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; object-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<title>冊子印刷 | PDF Toolbox</title>
+<title>冊子印刷・冊子復元 | PDF Toolbox</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
@@ -16,10 +16,14 @@
 <script defer src="./booklet.js"></script>
 </head>
 <body>
-<header><div class="top"><a class="brand" href="./">PDF Toolbox</a><span class="section-name">冊子印刷</span><span id="offline" class="offline">オフライン準備中</span></div></header>
+<header><div class="top"><a class="brand" href="./">PDF Toolbox</a><span id="section-name" class="section-name">冊子印刷</span><span id="offline" class="offline">オフライン準備中</span></div></header>
 <main>
-<h1>冊子印刷</h1>
-<p class="intro">PDFを二つ折りの冊子用に並べ替えます。ファイルは端末内で処理されます。</p>
+<h1 id="page-title">冊子印刷</h1>
+<p id="intro" class="intro">PDFを二つ折りの冊子用に並べ替えます。ファイルは端末内で処理されます。</p>
+<fieldset id="mode-select" class="mode-select">
+<legend class="sr-only">操作を選択</legend>
+<div class="seg"><label><input type="radio" name="mode" value="impose" checked><span>冊子印刷</span></label><label><input type="radio" name="mode" value="restore"><span>冊子をページに戻す</span></label></div>
+</fieldset>
 <div class="workspace">
 <section aria-labelledby="settings-title">
 <h2 id="settings-title"><span>01</span> ファイルと設定</h2>
@@ -27,22 +31,37 @@
 <ul id="file-list" class="files" aria-live="polite"></ul>
 <fieldset id="settings">
 <legend class="sr-only">面付け設定</legend>
-<div class="field"><label for="paper">印刷用紙</label><select id="paper">
+<div id="impose-paper" class="field"><label for="paper">印刷用紙</label><select id="paper">
 <option value="B4" selected>B4 → B5冊子（257 × 364 mm）</option>
 <option value="A3">A3 → A4冊子（297 × 420 mm）</option>
 <option value="A4">A4 → A5冊子（210 × 297 mm）</option>
 <option value="B5">B5 → B6冊子（182 × 257 mm）</option>
 <option value="AUTO">自動（先頭ページを原寸で2面）</option></select></div>
 <div class="field"><span id="direction-label">開き方向</span><div class="seg" role="group" aria-labelledby="direction-label"><label><input type="radio" name="binding" value="L" checked><span>左開き</span></label><label><input type="radio" name="binding" value="R"><span>右開き</span></label></div></div>
-<div class="field"><label for="margin">追加余白</label><div class="number"><input id="margin" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>mm</span></div><small>各ページの周囲に確保する最小余白です。</small></div>
+<div id="impose-options"><div class="field"><label for="margin">追加余白</label><div class="number"><input id="margin" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>mm</span></div><small>各ページの周囲に確保する最小余白です。</small></div>
 <label class="check"><input id="enlarge" type="checkbox">小さいページも用紙に合わせて拡大</label>
 <p class="note">縦横比を維持し、必要な場合は縮小します。白紙は末尾に自動追加。B判はJIS規格です。</p>
+</div>
+<div id="restore-options" hidden>
+<div class="field"><label for="scan-order">コピー方法</label><select id="scan-order">
+<option value="separate">綴じたまま（表紙・裏表紙は別々）</option>
+<option value="front">綴じたまま（表紙あり・裏表紙なし）</option>
+<option value="outer">綴じたまま（最初に表裏の表紙を一緒に）</option>
+<option value="spreads">見開きのみ（表紙・裏表紙なし）</option>
+<option value="sheets">綴じ具を外した用紙（表・裏の順）</option>
+</select><small id="scan-hint"></small></div>
+<div id="front-options" class="field"><label for="front-side">表紙の写り方</label><select id="front-side"><option value="full">1ページ全体</option><option value="left">左半分に表紙</option><option value="right">右半分に表紙</option></select></div>
+<div id="back-options" class="field"><label for="back-side">裏表紙の写り方</label><select id="back-side"><option value="full">1ページ全体</option><option value="left">左半分に裏表紙</option><option value="right">右半分に裏表紙</option></select></div>
+<div class="field"><label for="split">分割位置（左端から）</label><div class="number"><input id="split" type="number" min="5" max="95" step="0.5" value="50" inputmode="decimal"><span>%</span></div><small>中央なら50%。綴じ目がずれていれば調整します。</small></div>
+<div class="field"><label for="trim">末尾から削除するページ数</label><div class="number"><input id="trim" type="number" min="0" step="1" value="0" inputmode="numeric"><span>ページ</span></div><small>末尾の白紙が不要な場合のみ指定。既定では全ページを残します。</small></div>
+<p class="note">見開きは左右に切り分け、元の読書順に1ページずつ並べます。回転はPDFの表示向きに従います。各スキャンの傾き・湾曲の補正は行いません。</p>
+</div>
 </fieldset>
 <button id="generate" class="primary" type="button" disabled>変換してダウンロード</button>
 <progress id="progress" hidden></progress><p id="status" role="status" aria-live="polite"></p>
 </section>
 <section aria-labelledby="preview-title">
-<h2 id="preview-title"><span>02</span> 面付けプレビュー</h2>
+<h2 id="preview-title"><span>02</span> <b id="preview-heading">面付けプレビュー</b></h2>
 <div class="field preview-select"><label for="preview-file">対象ファイル</label><select id="preview-file" disabled><option>PDF未選択</option></select></div>
 <div class="summary" id="summary">PDFを選択してください。</div>
 <div id="sheets" hidden>
@@ -57,12 +76,15 @@
 <h2 id="result-title"><span>03</span> 生成結果</h2>
 <div id="results"></div>
 </section>
-<section class="print-guide" aria-labelledby="guide-title">
+<section id="print-guide" class="print-guide" aria-labelledby="guide-title">
 <h2 id="guide-title">印刷するとき</h2>
 <dl><dt>用紙</dt><dd>生成時に指定したサイズ</dd><dt>向き</dt><dd>横向き（生成PDFと同じ向き）</dd><dt>両面・とじ方</dt><dd>両面印刷／短辺とじ</dd><dt>倍率・ページ集約</dt><dd>原寸（100%）を目安に、1面ずつ印刷</dd></dl>
 <p class="note">プリンター側の冊子印刷・2ページ集約はオフ。印刷できない余白は機種により異なります。端まで印刷できない場合は追加余白を設定してください。最初は少ないページで表裏を確認してください。</p>
 <details><summary>対応形式と注意事項</summary><p>文字や線を画像化せずPDFページとして埋め込みます。元から画像のPDFは画像のままです。パスワード付きPDFは非対応。注釈・リンク・フォームなどは引き継がれないことがあります。大きなPDFでは端末のメモリ不足が起きる場合があります。オフライン利用には最初に通信して準備を完了する必要があります。</p><p>iPhoneではSafariの共有メニューから「ホーム画面に追加」できます。</p></details>
 </section>
+<section id="restore-guide" class="print-guide" hidden aria-labelledby="restore-guide-title"><h2 id="restore-guide-title">冊子のコピー方法</h2>
+<p>例えば左開き8ページの冊子なら、綴じたままコピーする場合は表紙1、見開き2|3、4|5、6|7、裏表紙8の順です。綴じ具を外した用紙をコピーする場合は8|1、2|7、6|3、4|5の順に表裏を取り込みます。右開きは見開きの左右が逆になります。</p>
+<p class="note">表紙が用紙の片側にしか写っていない場合は、表紙の写り方を指定してください。ページの向きは事前にPDF側で整えてください。片側が写っていない場合やコピー漏れ、傾き・湾曲は自動修正されません。原本のPDFは上書きしません。</p></section>
 </main>
 <footer>PDF Toolbox <span>／</span> <a href="https://github.com/soichiro-kimura/pdf-toolbox" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
 <noscript>JavaScriptを有効にして使用してください。</noscript>
