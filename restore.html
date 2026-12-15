@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; object-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>見開きPDFを分割・冊子のページ順を復元【無料】 | PDF Toolbox</title>
+<meta name="description" content="スキャンした冊子や見開きPDFを左右に分割し、読む順番に並べ替える無料ツール。中綴じ冊子の逆面付け、右開き、分割位置調整に対応。登録・アップロード不要。">
+<link rel="canonical" href="https://soichiro-kimura.github.io/pdf-toolbox/restore.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PDF Toolbox">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="見開きPDFを分割・冊子のページ順を復元【無料】 | PDF Toolbox">
+<meta property="og:description" content="スキャンした冊子や見開きPDFを左右に分割し、読む順番に並べ替える無料ツール。中綴じ冊子の逆面付け、右開き、分割位置調整に対応。登録・アップロード不要。">
+<meta property="og:url" content="https://soichiro-kimura.github.io/pdf-toolbox/restore.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="見開きPDFを分割・冊子のページ順を復元【無料】 | PDF Toolbox">
+<meta name="twitter:description" content="スキャンした冊子や見開きPDFを左右に分割し、読む順番に並べ替える無料ツール。中綴じ冊子の逆面付け、右開き、分割位置調整に対応。登録・アップロード不要。">
+<script id="app-schema" type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"見開きPDF分割・冊子の復元","url":"https://soichiro-kimura.github.io/pdf-toolbox/restore.html","description":"スキャンした冊子や見開きPDFを左右に分割し、読む順番に並べ替える無料ツール。中綴じ冊子の逆面付け、右開き、分割位置調整に対応。登録・アップロード不要。","inLanguage":"ja","applicationCategory":"UtilitiesApplication","operatingSystem":"Web browser","browserRequirements":"JavaScript required","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+<script defer src="./booklet.js"></script>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="./">PDF Toolbox</a><span id="section-name" class="section-name">冊子の復元</span><span id="offline" class="offline">オフライン準備中</span></div></header>
+<main>
+<h1 id="page-title">見開きPDF分割・冊子の復元</h1>
+<p id="intro" class="intro">コピー・スキャンした冊子の見開きPDFを左右に分割し、1ページずつ読む順番に戻します。無料・登録不要。</p>
+<nav id="mode-select" class="mode-select mode-links" aria-label="PDFツール">
+<a href="./" data-mode="impose" >冊子印刷</a>
+<a href="./restore.html" data-mode="restore" aria-current="page">冊子をページに戻す</a>
+</nav>
+<div class="workspace">
+<section aria-labelledby="settings-title">
+<h2 id="settings-title"><span>01</span> ファイルと設定</h2>
+<label id="drop" class="file-picker"><input id="files" type="file" accept=".pdf,application/pdf" multiple><strong>PDFを選択</strong><span>複数選択・ドラッグ＆ドロップに対応</span></label>
+<ul id="file-list" class="files" aria-live="polite"></ul>
+<fieldset id="settings">
+<legend class="sr-only">面付け設定</legend>
+<div id="impose-paper" class="field" hidden><label for="paper">印刷用紙</label><select id="paper">
+<option value="B4" selected>B4 → B5冊子（257 × 364 mm）</option>
+<option value="A3">A3 → A4冊子（297 × 420 mm）</option>
+<option value="A4">A4 → A5冊子（210 × 297 mm）</option>
+<option value="B5">B5 → B6冊子（182 × 257 mm）</option>
+<option value="AUTO">自動（先頭ページを原寸で2面）</option></select></div>
+<div class="field"><span id="direction-label">開き方向</span><div class="seg" role="group" aria-labelledby="direction-label"><label><input type="radio" name="binding" value="L" checked><span>左開き</span></label><label><input type="radio" name="binding" value="R"><span>右開き</span></label></div></div>
+<div id="impose-options" hidden><div class="field"><label for="margin">追加余白</label><div class="number"><input id="margin" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>mm</span></div><small>各ページの周囲に確保する最小余白です。</small></div>
+<label class="check"><input id="enlarge" type="checkbox">小さいページも用紙に合わせて拡大</label>
+<p class="note">縦横比を維持し、必要な場合は縮小します。白紙は末尾に自動追加。B判はJIS規格です。</p>
+</div>
+<div id="restore-options">
+<fieldset id="scan-order" class="scan-choices">
+<legend>コピー方法</legend>
+<p class="scan-example-note">8ページの冊子の例（左からコピーする順番）</p>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="sheets" checked>
+  <span class="scan-choice-body">
+    <strong>用紙を1枚ずつ両面コピー</strong>
+    <span class="scan-description">ホッチキスなどを外し、外側の用紙から表・裏の順にコピー。</span>
+    <span class="scan-diagram" data-scan-example="sheets" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="sheets"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="separate">
+  <span class="scan-choice-body">
+    <strong>冊子をめくってコピー（表紙・裏表紙あり）</strong>
+    <span class="scan-description">表紙を1ページ、続いて見開き、最後に裏表紙を1ページ。</span>
+    <span class="scan-diagram" data-scan-example="separate" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="separate"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="front">
+  <span class="scan-choice-body">
+    <strong>冊子をめくってコピー（表紙のみ）</strong>
+    <span class="scan-description">表紙を1ページ、続いて見開き。裏表紙はコピーしない。</span>
+    <span class="scan-diagram" data-scan-example="front" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="front"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="outer">
+  <span class="scan-choice-body">
+    <strong>表紙と裏表紙を一緒にコピー</strong>
+    <span class="scan-description">最初に冊子の外側全体、続いて中の見開きを順番に。</span>
+    <span class="scan-diagram" data-scan-example="outer" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="outer"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="spreads">
+  <span class="scan-choice-body">
+    <strong>中身の見開きだけコピー</strong>
+    <span class="scan-description">表紙・裏表紙を飛ばし、中の見開きだけを順番に。</span>
+    <span class="scan-diagram" data-scan-example="spreads" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="spreads"></span>
+  </span>
+</label>
+</fieldset>
+<div id="front-options" class="field" hidden><label for="front-side">表紙の写り方</label><select id="front-side"><option value="full">1ページ全体</option><option value="left">左半分に表紙</option><option value="right">右半分に表紙</option></select></div>
+<div id="back-options" class="field" hidden><label for="back-side">裏表紙の写り方</label><select id="back-side"><option value="full">1ページ全体</option><option value="left">左半分に裏表紙</option><option value="right">右半分に裏表紙</option></select></div>
+<div class="field"><label for="split">分割位置（左端から）</label><div class="number"><input id="split" type="number" min="5" max="95" step="0.5" value="50" inputmode="decimal"><span>%</span></div><small>中央なら50%。綴じ目がずれていれば調整します。</small></div>
+<div class="field"><label for="trim">末尾から削除するページ数</label><div class="number"><input id="trim" type="number" min="0" step="1" value="0" inputmode="numeric"><span>ページ</span></div><small>末尾の白紙が不要な場合のみ指定。既定では全ページを残します。</small></div>
+<p class="note">見開きは左右に切り分け、元の読書順に1ページずつ並べます。回転はPDFの表示向きに従います。各スキャンの傾き・湾曲の補正は行いません。</p>
+</div>
+</fieldset>
+<button id="generate" class="primary" type="button" disabled>変換してダウンロード</button>
+<progress id="progress" hidden></progress><p id="status" role="status" aria-live="polite"></p>
+</section>
+<section aria-labelledby="preview-title">
+<h2 id="preview-title"><span>02</span> <b id="preview-heading">復元プレビュー</b></h2>
+<div class="field preview-select"><label for="preview-file">対象ファイル</label><select id="preview-file" disabled><option>PDF未選択</option></select></div>
+<div class="summary" id="summary">PDFを選択してください。</div>
+<div id="sheets" hidden>
+<div class="sheet-nav"><button id="previous" type="button" aria-label="前の用紙">←</button><span id="sheet-counter"></span><button id="next" type="button" aria-label="次の用紙">→</button></div>
+<div id="faces"></div>
+<p class="note">ページ番号による配置図です。実際の内容は生成後にPDFを開いて確認できます。</p>
+</div>
+<p id="preview-error" class="error" role="status"></p>
+</section>
+</div>
+<section id="result-section" hidden aria-labelledby="result-title">
+<h2 id="result-title"><span>03</span> 生成結果</h2>
+<div id="results"></div>
+</section>
+<section id="print-guide" class="print-guide" hidden aria-labelledby="guide-title">
+<h2 id="guide-title">冊子印刷の使い方・印刷設定</h2>
+<dl><dt>用紙</dt><dd>生成時に指定したサイズ</dd><dt>向き</dt><dd>横向き（生成PDFと同じ向き）</dd><dt>両面・とじ方</dt><dd>両面印刷／短辺とじ</dd><dt>倍率・ページ集約</dt><dd>原寸（100%）を目安に、1面ずつ印刷</dd></dl>
+<p class="note">プリンター側の冊子印刷・2ページ集約はオフ。印刷できない余白は機種により異なります。端まで印刷できない場合は追加余白を設定してください。最初は少ないページで表裏を確認してください。</p>
+<details><summary>対応形式と注意事項</summary><p>文字や線を画像化せずPDFページとして埋め込みます。元から画像のPDFは画像のままです。パスワード付きPDFは非対応。注釈・リンク・フォームなどは引き継がれないことがあります。大きなPDFでは端末のメモリ不足が起きる場合があります。オフライン利用には最初に通信して準備を完了する必要があります。</p><p>iPhoneではSafariの共有メニューから「ホーム画面に追加」できます。</p></details>
+<div class="help-content">
+<h3>PDFを冊子印刷用に変換する方法</h3>
+<ol>
+<li>PDFを選択します（複数ファイルも可）。</li>
+<li>印刷する用紙サイズと開き方向、必要に応じて余白を指定します。</li>
+<li>面付けプレビューで表裏の順番を確認し、「変換してダウンロード」を押します。</li>
+<li>ダウンロードしたPDFを横向き・両面・短辺とじ・1面ずつ印刷し、中央で折ります。</li>
+</ol>
+<h3>冊子印刷の面付けとは？</h3>
+<p>1枚の用紙に2ページずつ配置し、中央で折ったときに読む順番になるようページを並べ替えることです。左開き8ページの冊子なら、1枚目の表は「8｜1」、裏は「2｜7」、2枚目の表は「6｜3」、裏は「4｜5」となります。4の倍数に満たない場合は末尾に白紙を追加します。</p>
+<h3>よくある質問</h3>
+<details><summary>B5サイズの冊子を作るには？</summary><p>印刷用紙にB4（JIS）を選びます。A4の冊子ならA3、A5の冊子ならA4を選択します。</p></details>
+<details><summary>iPhoneでもPDFを冊子印刷用に変換できますか？</summary><p>Safariなどの対応ブラウザで利用できます。印刷設定はプリンターや印刷アプリに従ってください。プリンターに冊子印刷機能がなくても、両面印刷ができれば変換したPDFを利用できます。</p></details>
+<details><summary>文字や数式の画質は落ちますか？</summary><p>元PDFのページ内容を画像化せず埋め込むため、ベクターの文字や線を維持できます。元から画像のPDFは画像のままです。一部の注釈、リンク、フォームは引き継がれないことがあります。</p></details>
+<details><summary>PDFのアップロードや会員登録は必要ですか？</summary><p>不要です。変換はブラウザ内で行い、ファイルを外部サーバーへ送信しません。初回のアプリ読み込みには通信が必要です。</p></details>
+<p class="related-tool">逆の操作：<a href="./restore.html">見開きPDFを分割して冊子のページ順に戻す</a></p>
+</div>
+</section>
+<section id="restore-guide" class="print-guide"  aria-labelledby="restore-guide-title"><h2 id="restore-guide-title">見開きPDFの分割・冊子復元の使い方</h2>
+<p>例えば左開き8ページの冊子なら、綴じたままコピーする場合は表紙1、見開き2|3、4|5、6|7、裏表紙8の順です。綴じ具を外した用紙をコピーする場合は8|1、2|7、6|3、4|5の順に表裏を取り込みます。右開きは見開きの左右が逆になります。</p>
+<p class="note">表紙が用紙の片側にしか写っていない場合は、表紙の写り方を指定してください。ページの向きは事前にPDF側で整えてください。片側が写っていない場合やコピー漏れ、傾き・湾曲は自動修正されません。原本のPDFは上書きしません。</p>
+<div class="help-content">
+<h3>見開きPDFを分割して1ページずつにする方法</h3>
+<ol>
+<li>冊子をコピーまたはスキャンしたPDFを選択します。</li>
+<li>左開き・右開きとコピー方法を選択します。用紙をばらして両面コピーした場合は一番上の方法を選びます。</li>
+<li>左右の分割位置（通常は50%）と、必要に応じて末尾の不要ページ数を指定します。</li>
+<li>復元プレビューを確認し、「変換してダウンロード」を押します。</li>
+</ol>
+<h3>冊子の逆面付けと見開き分割の違い</h3>
+<p>中綴じの冊子をばらしてスキャンすると、例えば「8｜1」「2｜7」「6｜3」「4｜5」の順になります。単純な左右分割だけでは読書順にならないため、このツールは左右の分割と並べ替えを同時に行います。冊子をめくりながらコピーしたPDFや、表紙のない見開きPDFにも対応します。</p>
+<h3>よくある質問</h3>
+<details><summary>A3の見開きPDFをA4の1ページずつにできますか？</summary><p>A3横のPDFを中央で分割すると、左右それぞれA4相当になります。B4横の場合は左右それぞれB5相当です。出力サイズは元のPDFと分割位置に従います。</p></details>
+<details><summary>中央からずれた位置で見開きPDFを分割できますか？</summary><p>分割位置を左端からの割合で指定できます。全ページ共通の設定です。スキャンの傾きや湾曲の自動補正は行いません。</p></details>
+<details><summary>右開きの本や冊子にも対応していますか？</summary><p>対応しています。右開きを選ぶと、見開きの左右と復元順を切り替えます。</p></details>
+<details><summary>冊子のスキャンPDFを外部サーバーに送る必要はありますか？</summary><p>ありません。PDFの分割とページ順の変更はブラウザ内で行います。会員登録も不要です。</p></details>
+<p class="related-tool">逆の操作：<a href="./">PDFを冊子印刷用に変換・面付けする</a></p>
+</div>
+</section>
+</main>
+<footer>PDF Toolbox <span>／</span> <a href="https://github.com/soichiro-kimura/pdf-toolbox" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+<noscript>JavaScriptを有効にして使用してください。</noscript>
+</body></html>
