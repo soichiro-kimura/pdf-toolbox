@@ -43,3 +43,25 @@ a{color:var(--link)}
 /* Booklet restoration */
 .mode-select{max-width:560px;margin:0 0 24px}.mode-select .seg span{font-size:.9rem;font-weight:600}.mode-select:disabled{opacity:.6}#preview-heading{font:inherit;color:inherit}#restore-guide p{font-size:.88rem}#restore-guide .note{font-size:.79rem}.face-label{overflow-wrap:anywhere}
 @media(max-width:680px){.mode-select{margin-bottom:20px}.mode-select .seg span{padding:10px 6px;font-size:.84rem}}
+
+/* Copy method selection and examples */
+.scan-choices{margin:0 0 20px;min-width:0}
+.scan-choices legend{font-size:.88rem;font-weight:650;padding:0;margin:0 0 5px}
+.scan-example-note{font-size:.78rem;color:var(--muted);margin:0 0 8px}
+.scan-choice{display:flex;align-items:flex-start;gap:10px;padding:12px 9px;border:1px solid transparent;border-bottom-color:var(--line);cursor:pointer;min-width:0}
+.scan-choice:first-of-type{border-top-color:var(--line)}
+.scan-choice:has(input:checked){background:var(--selection);border-color:var(--accent);border-radius:7px}
+.scan-choice:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.scan-choice>input{width:17px;height:17px;flex:none;margin:3px 0 0;accent-color:var(--accent)}
+.scan-choice-body{display:block;min-width:0;flex:1}
+.scan-choice-body>strong{display:block;font-size:.86rem;line-height:1.45;color:var(--ink)}
+.scan-description{display:block;color:var(--muted);font-size:.75rem;line-height:1.5;margin-top:3px}
+.scan-diagram{display:flex;align-items:flex-start;gap:5px;margin-top:9px;min-width:0}
+.scan-sample{display:flex;flex:0 1 66px;min-width:0;flex-direction:column;align-items:center;gap:3px}
+.scan-paper{display:flex;align-items:stretch;width:100%;max-width:66px;height:35px;border:1px solid #aab7c9;background:#fff;color:#182230;overflow:hidden}
+.scan-paper.single{width:50%;min-width:20px}
+.scan-half{display:flex;flex:1;min-width:0;align-items:center;justify-content:center;font-size:.78rem;font-weight:600;font-variant-numeric:tabular-nums}
+.scan-half+.scan-half{border-left:1px dashed #b3bfce}
+.scan-half.empty{background:#edf0f4;color:#667085}
+.scan-face-label{font-size:.59rem;color:var(--muted);white-space:nowrap;line-height:1.25}
+@media(max-width:380px){.scan-choice{gap:7px;padding:10px 6px}.scan-diagram{gap:3px}.scan-face-label{font-size:.55rem}.scan-paper{height:31px}}
