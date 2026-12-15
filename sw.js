@@ -1,6 +1,6 @@
-const CACHE="pdf-toolbox-v5";
+const CACHE="pdf-toolbox-v6";
 const CDN="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
-const ASSETS=["./","./index.html","./style.css","./booklet.js","./manifest.webmanifest","./icon.svg"];
+const ASSETS=["./","./index.html","./restore.html","./style.css","./booklet.js","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
@@ -22,7 +22,11 @@ self.addEventListener("fetch",event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     if(req.mode==="navigate"){
-      const cached=await cache.match("./index.html");
+      const scope=new URL(self.registration.scope);
+      const pages=new Map([[scope.pathname,"./index.html"],[new URL("./index.html",scope).pathname,"./index.html"],[new URL("./restore.html",scope).pathname,"./restore.html"]]);
+      const path=pages.get(url.pathname);
+      if(!path)return fetch(req);
+      const cached=await cache.match(new URL(path,scope).href);
       return cached||fetch(req);
     }
     const cached=await cache.match(req);
