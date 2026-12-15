@@ -2,6 +2,21 @@
 
 ブラウザ内で動くPDF冊子印刷・冊子復元ツールです。PDFのアップロード・サーバー処理はありません。
 
+## 公開ページ
+
+- [PDF冊子印刷・面付け](https://soichiro-kimura.github.io/pdf-toolbox/)
+- [見開きPDF分割・冊子復元](https://soichiro-kimura.github.io/pdf-toolbox/restore.html)
+
+各ツールは固有のURL、タイトル、説明文、canonical、OGP、WebApplication構造化データ、使い方を持ちます。ナビゲーションは通常のHTMLリンクで、JavaScriptが有効なら選択済みPDFを保持したまま切り替えられます。
+
+## SEO・Search Console
+
+- サイトマップ: https://soichiro-kimura.github.io/pdf-toolbox/sitemap.xml
+- Google Search Consoleで上記公開URLをURLプレフィックスとして所有権確認し、サイトマップを送信します。
+- URL検査で上記2ページの公開URLを確認し、必要に応じてインデックス登録をリクエストします。
+- GitHub Pagesのプロジェクトはサブディレクトリ配信のため、プロジェクト直下の robots.txt はホスト全体の robots.txt としては認識されません。Search Consoleからサイトマップを送信してください。
+- サイトマップや構造化データは検索順位・インデックス登録を保証するものではありません。
+
 ## 使い方
 
 1. PDFを選択（複数可）。
