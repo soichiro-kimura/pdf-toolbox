@@ -71,10 +71,80 @@ async function convert(source,settings,progress=()=>{}){
   return {bytes:await out.save(),sheets:layout.length,pages:n,padded:layout.length*4-n};
 }
 
+function restorePlan(count,s){
+  if(!Number.isInteger(count)||count<1)throw Error("PDFにページがありません。");
+  const faces=[], pair=(a,b)=>s.right?[b,a]:[a,b];
+  const cover=(number,side)=>side==="full"?[number]:side==="left"?[number,null]:[null,number];
+  if(s.scan==="sheets"){
+    if(count%2!==0)throw Error("用紙の表裏順では偶数面が必要です。スキャン漏れがないか確認してください。");
+    faces.push(...order(count*2,s.right).flat());
+  }else if(s.scan==="outer"){
+    faces.push(pair(count*2,1));
+    for(let i=1;i<count;i++)faces.push(pair(2*i,2*i+1));
+  }else if(s.scan==="separate"||s.scan==="front"){
+    const back=s.scan==="separate";
+    if(count<(back?2:1))throw Error("表紙・裏表紙を別々にコピーしたPDFを選んでください。");
+    const total=2*count-(back?2:1);
+    faces.push(cover(1,s.frontSide));
+    for(let i=1;i<count-(back?1:0);i++)faces.push(pair(2*i,2*i+1));
+    if(back)faces.push(cover(total,s.backSide));
+  }else if(s.scan==="spreads"){
+    for(let i=0;i<count;i++)faces.push(pair(2*i+1,2*i+2));
+  }else throw Error("コピー方法を選択してください。");
+  const items=[];
+  faces.forEach((face,index)=>face.forEach((number,slot)=>{
+    if(number!==null)items.push({index,side:face.length===1?"full":slot===0?"left":"right",number});
+  }));
+  items.sort((a,b)=>a.number-b.number);
+  if(!Number.isInteger(s.trim)||s.trim<0||s.trim>=items.length)throw Error("末尾の削除ページ数は出力ページ数より小さくしてください。");
+  if(!Number.isFinite(s.split)||s.split<5||s.split>95)throw Error("分割位置は5〜95%で指定してください。");
+  return {faces,items:items.slice(0,items.length-s.trim),total:items.length};
+}
+
+function cropInfo(info,side,split){
+  if(side==="full")return info;
+  const box={...info.box},f=split/100;
+  // Translate the boundary in the displayed coordinate system into PDF user space.
+  if(info.angle===0||info.angle===180){
+    const cut=box.left+info.w*(info.angle===0?f:1-f);
+    if((side==="left")===(info.angle===0))box.right=cut;else box.left=cut;
+  }else{
+    const cut=box.bottom+info.h*(info.angle===90?f:1-f);
+    if((side==="left")===(info.angle===90))box.top=cut;else box.bottom=cut;
+  }
+  const w=box.right-box.left,h=box.top-box.bottom;
+  return {...info,box,w,h,displayW:(info.angle%180?h:w)*info.unit,displayH:(info.angle%180?w:h)*info.unit};
+}
+
+async function restore(source,s,progress=()=>{}){
+  const pages=source.getPages(),plan=restorePlan(pages.length,s),infos=pages.map(pageInfo);
+  const out=await PDFLib.PDFDocument.create();
+  const crops=plan.items.map(item=>cropInfo(infos[item.index],item.side,s.split));
+  const printable=[],boxes=[],indices=[];
+  plan.items.forEach((item,i)=>{
+    const page=pages[item.index],content=page.node.Contents();
+    if(!content||(content instanceof PDFLib.PDFArray&&content.size()===0))return;
+    printable.push(page);boxes.push(crops[i].box);indices.push(i);
+  });
+  // Embed clipped forms in one operation so source resources can be shared.
+  const embeddings=printable.length?await out.embedPages(printable,boxes):[];
+  const embedded=new Map(indices.map((idx,i)=>[idx,embeddings[i]]));
+  for(let i=0;i<crops.length;i++){
+    const info=crops[i],page=out.addPage([info.displayW,info.displayH]);
+    if(embedded.has(i)){
+      const {angle,...p}=placement(info,info.displayW*2,info.displayH,0,0,false);
+      page.drawPage(embedded.get(i),{...p,rotate:PDFLib.degrees(angle)});
+    }
+    progress(i+1,crops.length);
+    if(i%8===0)await tick();
+  }
+  return {bytes:await out.save(),mode:"restore",pages:pages.length,outputPages:crops.length};
+}
+
 const $=id=>document.getElementById(id);
 const state={files:[],meta:[],sheet:0,token:0,loading:false,busy:false,urls:[]};
 const binding=()=>document.querySelector('input[name="binding"]:checked').value==="R";
-const settings=()=>({size:$("paper").value,right:binding(),margin:$("margin").valueAsNumber,enlarge:$("enlarge").checked});
+const settings=()=>({mode:document.querySelector('input[name="mode"]:checked').value,size:$("paper").value,right:binding(),margin:$("margin").valueAsNumber,enlarge:$("enlarge").checked,scan:$("scan-order").value,frontSide:$("front-side").value,backSide:$("back-side").value,split:$("split").valueAsNumber,trim:$("trim").valueAsNumber});
 const readableError=e=>{
   if(e?.name==="EncryptedPDFError"||/encrypted/i.test(e?.message||""))return "パスワード・暗号化付きPDFには対応していません。";
   return e?.message||String(e);
@@ -92,6 +162,7 @@ function clearResults(){
 function controls(){
   $("files").disabled=state.busy||!window.PDFLib;
   $("settings").disabled=state.busy;
+  $("mode-select").disabled=state.busy;
   $("preview-file").disabled=state.busy||!state.files.length;
   $("generate").disabled=state.busy||state.loading||!window.PDFLib||!state.meta.some(m=>m&&!m.error);
   $("drop").classList.toggle("disabled",$("files").disabled);
@@ -121,9 +192,9 @@ async function selectFiles(files){
       const doc=await PDFLib.PDFDocument.load(await f.arrayBuffer());
       const pages=doc.getPages();
       if(!pages.length)throw Error("PDFにページがありません。");
-      const info=pageInfo(pages[0]);
+      const infos=pages.map(pageInfo),info=infos[0];
       if(token!==state.token)return;
-      state.meta[i]={count:pages.length,first:info};
+      state.meta[i]={count:pages.length,first:info,infos};
     }catch(e){
       if(token!==state.token)return;
       state.meta[i]={error:readableError(e)};
@@ -133,6 +204,52 @@ async function selectFiles(files){
   }
   state.loading=false;$("status").textContent="";controls();
 }
+const scanHints={
+  separate:"最初は表紙、次に中の見開き、最後に裏表紙。例：1 → 2|3 → 4|5 → 6。",
+  front:"最初は表紙、残りは中の見開き。例：1 → 2|3 → 4|5。",
+  outer:"1面目に裏表紙と表紙、次に中の見開き。例：8|1 → 2|3 → 4|5 → 6|7。",
+  spreads:"見開きを読む順番にコピー。出力では最初のページを1ページ目とします。",
+  sheets:"外側の用紙から内側へ、各用紙を表・裏の順にコピー。例：8|1 → 2|7 → 6|3 → 4|5。"
+};
+function syncMode(){
+  const s=settings(),restoreMode=s.mode==="restore";
+  $("impose-paper").hidden=restoreMode;
+  $("impose-options").hidden=restoreMode;
+  $("restore-options").hidden=!restoreMode;
+  $("front-options").hidden=!(s.scan==="separate"||s.scan==="front");
+  $("back-options").hidden=s.scan!=="separate";
+  $("scan-hint").textContent=scanHints[s.scan]||"";
+  $("page-title").textContent=restoreMode?"冊子をページに戻す":"冊子印刷";
+  $("intro").textContent=restoreMode?"コピーした冊子のPDFを、読む順番に1ページずつ戻します。ファイルは端末内で処理されます。":"PDFを二つ折りの冊子用に並べ替えます。ファイルは端末内で処理されます。";
+  $("section-name").textContent=restoreMode?"冊子の復元":"冊子印刷";
+  $("preview-heading").textContent=restoreMode?"復元プレビュー":"面付けプレビュー";
+  $("print-guide").hidden=restoreMode;
+  $("restore-guide").hidden=!restoreMode;
+}
+function renderRestorePreview(m,s){
+  const plan=restorePlan(m.count,s),n=plan.faces.length;
+  state.sheet=Math.max(0,Math.min(state.sheet,n-1));
+  const info=m.infos[state.sheet],face=plan.faces[state.sheet];
+  $("summary").textContent=m.count+"面のコピー → "+plan.items.length+"ページ（1ページずつ）"+(s.trim?" ／ 末尾"+s.trim+"ページを除外":"");
+  $("sheet-counter").textContent=(state.sheet+1)+" / "+n+" 面";
+  $("previous").disabled=state.sheet===0;$("next").disabled=state.sheet===n-1;
+  const faces=$("faces");faces.replaceChildren();
+  const wrap=element("div","face"),label=element("div","face-label","元PDF "+(state.sheet+1));
+  const paper=element("div","paper");
+  paper.style.aspectRatio=info.displayW+" / "+info.displayH;
+  face.forEach((p,i)=>{
+    const omit=p===null||p>plan.items.length;
+    const slot=element("div",omit?"slot blank":"slot");
+    if(face.length===2)slot.style.flex="0 0 "+(i===0?s.split:100-s.split)+"%";
+    const page=element("div","slot-page");
+    page.append(element("strong","page-number",omit?"除外":String(p)));
+    if(!omit)page.append(element("small","","出力ページ"));
+    slot.append(page);paper.append(slot);
+  });
+  wrap.append(label,paper);faces.append(wrap);
+  $("sheets").hidden=false;
+}
+
 function renderPreview(){
   const i=Number($("preview-file").value),m=state.meta[i],s=settings();
   $("sheets").hidden=true;$("preview-error").textContent="";
@@ -140,6 +257,7 @@ function renderPreview(){
   if(!m){$("summary").textContent="読み込み中…";return;}
   if(m.error){$("summary").textContent="プレビューできません。";$("preview-error").textContent=m.error;return;}
   try{
+    if(s.mode==="restore"){renderRestorePreview(m,s);return;}
     const layout=order(m.count,s.right),[W,H]=paperSize(s.size,m.first);
     placement(m.first,W,H,s.margin,0,s.enlarge);
     state.sheet=Math.max(0,Math.min(state.sheet,layout.length-1));
@@ -164,8 +282,8 @@ function renderPreview(){
 }
 function resultRow(f,out){
   const row=element("div","result"),detail=element("div","result-detail");
-  const name=f.name.replace(/\.pdf$/i,"")+"_booklet.pdf";
-  detail.append(element("strong","filename",name),element("small","",out.pages+"ページ → "+out.sheets+"枚・"+out.sheets*2+"面 ／ "+fmtSize(out.bytes.length)));
+  const name=f.name.replace(/\.pdf$/i,"")+(out.mode==="restore"?"_restored.pdf":"_booklet.pdf");
+  detail.append(element("strong","filename",name),element("small","",(out.mode==="restore"?out.pages+"面 → "+out.outputPages+"ページ":out.pages+"ページ → "+out.sheets+"枚・"+out.sheets*2+"面")+" ／ "+fmtSize(out.bytes.length)));
   const blob=new Blob([out.bytes],{type:"application/pdf"}),url=URL.createObjectURL(blob);state.urls.push(url);
   const actions=element("div","actions"),open=element("a","button","開く"),save=element("a","button","ダウンロード");
   open.href=url;open.target="_blank";open.rel="noopener";save.href=url;save.download=name;actions.append(open,save);
@@ -182,7 +300,7 @@ function resultRow(f,out){
 }
 async function generate(){
   if(state.busy||state.loading)return;
-  const s=settings();if(!Number.isFinite(s.margin)||s.margin<0||s.margin>100){$("status").textContent="余白は0〜100 mmで入力してください。";return;}
+  const s=settings();if(s.mode==="impose"&&(!Number.isFinite(s.margin)||s.margin<0||s.margin>100)){$("status").textContent="余白は0〜100 mmで入力してください。";return;}
   state.busy=true;clearResults();renderFiles();controls();
   $("generate").textContent="変換中…";
   $("result-section").hidden=false;$("progress").hidden=false;$("progress").max=state.files.length;$("progress").value=0;
@@ -193,7 +311,7 @@ async function generate(){
     try{
       if(state.meta[i]?.error)throw Error(state.meta[i].error);
       const source=await PDFLib.PDFDocument.load(await f.arrayBuffer());
-      const out=await convert(source,s,(done,total)=>{$("progress").value=i+done/total;});
+      const out=await (s.mode==="restore"?restore:convert)(source,s,(done,total)=>{$("progress").value=i+done/total;});
       const downloadLink=resultRow(f,out);success++;
       // Request each PDF separately; keep the visible link if automatic downloads are blocked.
       try{downloadLink.click();}catch(e){console.warn("Automatic download unavailable:",e);}
@@ -212,11 +330,12 @@ const drop=$("drop");
 drop.addEventListener("dragover",e=>{e.preventDefault();if(!state.busy)drop.classList.add("dragging");});
 drop.addEventListener("dragleave",()=>drop.classList.remove("dragging"));
 drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("dragging");if(!state.busy&&e.dataTransfer.files.length)selectFiles(e.dataTransfer.files);});
-$("settings").addEventListener("input",()=>{renderPreview();if(state.urls.length)$("status").textContent="設定が変更されました。再生成すると反映されます。";});
+$("settings").addEventListener("input",()=>{syncMode();renderPreview();if(state.urls.length)$("status").textContent="設定が変更されました。再生成すると反映されます。";});
+$("mode-select").addEventListener("change",()=>{state.sheet=0;clearResults();$("status").textContent="";syncMode();renderPreview();controls();});
 $("preview-file").onchange=()=>{state.sheet=0;renderPreview();};
 $("previous").onclick=()=>{state.sheet--;renderPreview();};$("next").onclick=()=>{state.sheet++;renderPreview();};
 $("generate").onclick=generate;
-controls();
+syncMode();controls();
 if(!window.PDFLib)$("status").textContent="PDF処理ライブラリを読み込めませんでした。通信環境を確認して再読み込みしてください。";
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("./sw.js").then(async reg=>{
