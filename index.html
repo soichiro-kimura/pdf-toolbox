@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="PDFを端末内で冊子印刷用に面付け。A3・A4・B4・B5、左開き・右開きに対応。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; object-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>冊子印刷 | PDF Toolbox</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+<script defer src="./booklet.js"></script>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="./">PDF Toolbox</a><span class="section-name">冊子印刷</span><span id="offline" class="offline">オフライン準備中</span></div></header>
+<main>
+<h1>冊子印刷</h1>
+<p class="intro">PDFを二つ折りの冊子用に並べ替えます。ファイルは端末内で処理されます。</p>
+<div class="workspace">
+<section aria-labelledby="settings-title">
+<h2 id="settings-title"><span>01</span> ファイルと設定</h2>
+<label id="drop" class="file-picker"><input id="files" type="file" accept=".pdf,application/pdf" multiple><strong>PDFを選択</strong><span>複数選択・ドラッグ＆ドロップに対応</span></label>
+<ul id="file-list" class="files" aria-live="polite"></ul>
+<fieldset id="settings">
+<legend class="sr-only">面付け設定</legend>
+<div class="field"><label for="paper">印刷用紙</label><select id="paper">
+<option value="B4" selected>B4 → B5冊子（257 × 364 mm）</option>
+<option value="A3">A3 → A4冊子（297 × 420 mm）</option>
+<option value="A4">A4 → A5冊子（210 × 297 mm）</option>
+<option value="B5">B5 → B6冊子（182 × 257 mm）</option>
+<option value="AUTO">自動（先頭ページを原寸で2面）</option></select></div>
+<div class="field"><span id="direction-label">開き方向</span><div class="seg" role="group" aria-labelledby="direction-label"><label><input type="radio" name="binding" value="L" checked><span>左開き</span></label><label><input type="radio" name="binding" value="R"><span>右開き</span></label></div></div>
+<div class="field"><label for="margin">追加余白</label><div class="number"><input id="margin" type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal"><span>mm</span></div><small>各ページの周囲に確保する最小余白です。</small></div>
+<label class="check"><input id="enlarge" type="checkbox">小さいページも用紙に合わせて拡大</label>
+<p class="note">縦横比を維持し、必要な場合は縮小します。白紙は末尾に自動追加。B判はJIS規格です。</p>
+</fieldset>
+<button id="generate" class="primary" type="button" disabled>冊子PDFを生成</button>
+<progress id="progress" hidden></progress><p id="status" role="status" aria-live="polite"></p>
+</section>
+<section aria-labelledby="preview-title">
+<h2 id="preview-title"><span>02</span> 面付けプレビュー</h2>
+<div class="field preview-select"><label for="preview-file">対象ファイル</label><select id="preview-file" disabled><option>PDF未選択</option></select></div>
+<div class="summary" id="summary">PDFを選択してください。</div>
+<div id="sheets" hidden>
+<div class="sheet-nav"><button id="previous" type="button" aria-label="前の用紙">←</button><span id="sheet-counter"></span><button id="next" type="button" aria-label="次の用紙">→</button></div>
+<div id="faces"></div>
+<p class="note">ページ番号による配置図です。実際の内容は生成後にPDFを開いて確認できます。</p>
+</div>
+<p id="preview-error" class="error" role="status"></p>
+</section>
+</div>
+<section id="result-section" hidden aria-labelledby="result-title">
+<h2 id="result-title"><span>03</span> 生成結果</h2>
+<div id="results"></div>
+</section>
+<section class="print-guide" aria-labelledby="guide-title">
+<h2 id="guide-title">印刷するとき</h2>
+<dl><dt>用紙</dt><dd>生成時に指定したサイズ</dd><dt>向き</dt><dd>横向き（生成PDFと同じ向き）</dd><dt>両面・とじ方</dt><dd>両面印刷／短辺とじ</dd><dt>倍率・ページ集約</dt><dd>原寸（100%）を目安に、1面ずつ印刷</dd></dl>
+<p class="note">プリンター側の冊子印刷・2ページ集約はオフ。印刷できない余白は機種により異なります。端まで印刷できない場合は追加余白を設定してください。最初は少ないページで表裏を確認してください。</p>
+<details><summary>対応形式と注意事項</summary><p>文字や線を画像化せずPDFページとして埋め込みます。元から画像のPDFは画像のままです。パスワード付きPDFは非対応。注釈・リンク・フォームなどは引き継がれないことがあります。大きなPDFでは端末のメモリ不足が起きる場合があります。オフライン利用には最初に通信して準備を完了する必要があります。</p><p>iPhoneではSafariの共有メニューから「ホーム画面に追加」できます。</p></details>
+</section>
+</main>
+<footer>PDF Toolbox <span>／</span> <a href="https://github.com/soichiro-kimura/pdf-toolbox" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+<noscript>JavaScriptを有効にして使用してください。</noscript>
+</body></html>
