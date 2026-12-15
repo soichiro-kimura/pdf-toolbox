@@ -43,13 +43,55 @@
 <p class="note">縦横比を維持し、必要な場合は縮小します。白紙は末尾に自動追加。B判はJIS規格です。</p>
 </div>
 <div id="restore-options" hidden>
-<div class="field"><label for="scan-order">コピー方法</label><select id="scan-order">
-<option value="separate">綴じたまま（表紙・裏表紙は別々）</option>
-<option value="front">綴じたまま（表紙あり・裏表紙なし）</option>
-<option value="outer">綴じたまま（最初に表裏の表紙を一緒に）</option>
-<option value="spreads">見開きのみ（表紙・裏表紙なし）</option>
-<option value="sheets">綴じ具を外した用紙（表・裏の順）</option>
-</select><small id="scan-hint"></small></div>
+<fieldset id="scan-order" class="scan-choices">
+<legend>コピー方法</legend>
+<p class="scan-example-note">8ページの冊子の例（左からコピーする順番）</p>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="sheets" checked>
+  <span class="scan-choice-body">
+    <strong>用紙を1枚ずつ両面コピー</strong>
+    <span class="scan-description">ホッチキスなどを外し、外側の用紙から表・裏の順にコピー。</span>
+    <span class="scan-diagram" data-scan-example="sheets" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="sheets"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="separate">
+  <span class="scan-choice-body">
+    <strong>冊子をめくってコピー（表紙・裏表紙あり）</strong>
+    <span class="scan-description">表紙を1ページ、続いて見開き、最後に裏表紙を1ページ。</span>
+    <span class="scan-diagram" data-scan-example="separate" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="separate"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="front">
+  <span class="scan-choice-body">
+    <strong>冊子をめくってコピー（表紙のみ）</strong>
+    <span class="scan-description">表紙を1ページ、続いて見開き。裏表紙はコピーしない。</span>
+    <span class="scan-diagram" data-scan-example="front" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="front"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="outer">
+  <span class="scan-choice-body">
+    <strong>表紙と裏表紙を一緒にコピー</strong>
+    <span class="scan-description">最初に冊子の外側全体、続いて中の見開きを順番に。</span>
+    <span class="scan-diagram" data-scan-example="outer" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="outer"></span>
+  </span>
+</label>
+<label class="scan-choice">
+  <input type="radio" name="scan-order" value="spreads">
+  <span class="scan-choice-body">
+    <strong>中身の見開きだけコピー</strong>
+    <span class="scan-description">表紙・裏表紙を飛ばし、中の見開きだけを順番に。</span>
+    <span class="scan-diagram" data-scan-example="spreads" aria-hidden="true"></span>
+    <span class="sr-only" data-scan-text="spreads"></span>
+  </span>
+</label>
+</fieldset>
 <div id="front-options" class="field"><label for="front-side">表紙の写り方</label><select id="front-side"><option value="full">1ページ全体</option><option value="left">左半分に表紙</option><option value="right">右半分に表紙</option></select></div>
 <div id="back-options" class="field"><label for="back-side">裏表紙の写り方</label><select id="back-side"><option value="full">1ページ全体</option><option value="left">左半分に裏表紙</option><option value="right">右半分に裏表紙</option></select></div>
 <div class="field"><label for="split">分割位置（左端から）</label><div class="number"><input id="split" type="number" min="5" max="95" step="0.5" value="50" inputmode="decimal"><span>%</span></div><small>中央なら50%。綴じ目がずれていれば調整します。</small></div>
