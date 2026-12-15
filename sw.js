@@ -1,4 +1,4 @@
-const CACHE="pdf-toolbox-v2";
+const CACHE="pdf-toolbox-v3";
 const CDN="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
 const ASSETS=["./","./index.html","./style.css","./booklet.js","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{
