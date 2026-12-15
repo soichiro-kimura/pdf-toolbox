@@ -167,7 +167,7 @@ function resultRow(f,out){
   const name=f.name.replace(/\.pdf$/i,"")+"_booklet.pdf";
   detail.append(element("strong","filename",name),element("small","",out.pages+"ページ → "+out.sheets+"枚・"+out.sheets*2+"面 ／ "+fmtSize(out.bytes.length)));
   const blob=new Blob([out.bytes],{type:"application/pdf"}),url=URL.createObjectURL(blob);state.urls.push(url);
-  const actions=element("div","actions"),open=element("a","button","開く"),save=element("a","button","保存");
+  const actions=element("div","actions"),open=element("a","button","開く"),save=element("a","button","ダウンロード");
   open.href=url;open.target="_blank";open.rel="noopener";save.href=url;save.download=name;actions.append(open,save);
   if(navigator.share&&navigator.canShare){
     const file=new File([blob],name,{type:"application/pdf"});
@@ -178,11 +178,13 @@ function resultRow(f,out){
     }
   }
   row.append(detail,actions);$("results").append(row);
+  return save;
 }
 async function generate(){
   if(state.busy||state.loading)return;
   const s=settings();if(!Number.isFinite(s.margin)||s.margin<0||s.margin>100){$("status").textContent="余白は0〜100 mmで入力してください。";return;}
   state.busy=true;clearResults();renderFiles();controls();
+  $("generate").textContent="変換中…";
   $("result-section").hidden=false;$("progress").hidden=false;$("progress").max=state.files.length;$("progress").value=0;
   let success=0;
   for(let i=0;i<state.files.length;i++){
@@ -192,13 +194,17 @@ async function generate(){
       if(state.meta[i]?.error)throw Error(state.meta[i].error);
       const source=await PDFLib.PDFDocument.load(await f.arrayBuffer());
       const out=await convert(source,s,(done,total)=>{$("progress").value=i+done/total;});
-      resultRow(f,out);success++;
+      const downloadLink=resultRow(f,out);success++;
+      // Request each PDF separately; keep the visible link if automatic downloads are blocked.
+      try{downloadLink.click();}catch(e){console.warn("Automatic download unavailable:",e);}
     }catch(e){
       const row=element("div","result");row.append(element("strong","filename",f.name),element("p","error",readableError(e)));$("results").append(row);
     }
     $("progress").value=i+1;await tick();
   }
-  $("progress").hidden=true;$("status").textContent=success+" / "+state.files.length+"件の変換が完了しました。";
+  $("progress").hidden=true;
+  $("status").textContent=success+" / "+state.files.length+"件の変換が完了しました。"+(success?" 自動でダウンロードされない場合は、生成結果から保存してください。":"");
+  $("generate").textContent="変換してダウンロード";
   state.busy=false;renderFiles();controls();
 }
 $("files").addEventListener("change",e=>{const files=Array.from(e.target.files);e.target.value="";if(files.length)selectFiles(files);});
