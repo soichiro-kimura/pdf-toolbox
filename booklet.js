@@ -144,7 +144,7 @@ async function restore(source,s,progress=()=>{}){
 const $=id=>document.getElementById(id);
 const state={files:[],meta:[],sheet:0,token:0,loading:false,busy:false,urls:[]};
 const binding=()=>document.querySelector('input[name="binding"]:checked').value==="R";
-const settings=()=>({mode:document.querySelector('input[name="mode"]:checked').value,size:$("paper").value,right:binding(),margin:$("margin").valueAsNumber,enlarge:$("enlarge").checked,scan:$("scan-order").value,frontSide:$("front-side").value,backSide:$("back-side").value,split:$("split").valueAsNumber,trim:$("trim").valueAsNumber});
+const settings=()=>({mode:document.querySelector('input[name="mode"]:checked').value,size:$("paper").value,right:binding(),margin:$("margin").valueAsNumber,enlarge:$("enlarge").checked,scan:document.querySelector('input[name="scan-order"]:checked').value,frontSide:$("front-side").value,backSide:$("back-side").value,split:$("split").valueAsNumber,trim:$("trim").valueAsNumber});
 const readableError=e=>{
   if(e?.name==="EncryptedPDFError"||/encrypted/i.test(e?.message||""))return "パスワード・暗号化付きPDFには対応していません。";
   return e?.message||String(e);
@@ -204,13 +204,36 @@ async function selectFiles(files){
   }
   state.loading=false;$("status").textContent="";controls();
 }
-const scanHints={
-  separate:"最初は表紙、次に中の見開き、最後に裏表紙。例：1 → 2|3 → 4|5 → 6。",
-  front:"最初は表紙、残りは中の見開き。例：1 → 2|3 → 4|5。",
-  outer:"1面目に裏表紙と表紙、次に中の見開き。例：8|1 → 2|3 → 4|5 → 6|7。",
-  spreads:"見開きを読む順番にコピー。出力では最初のページを1ページ目とします。",
-  sheets:"外側の用紙から内側へ、各用紙を表・裏の順にコピー。例：8|1 → 2|7 → 6|3 → 4|5。"
-};
+function scanExample(scan,s){
+  const counts={sheets:4,separate:5,front:4,outer:4,spreads:3};
+  const {faces}=restorePlan(counts[scan],{...s,scan,trim:0,split:50});
+  // The spread-only example skips original pages 1 and 8.
+  return scan==="spreads"?faces.map(face=>face.map(n=>n===null?null:n+1)):faces;
+}
+let scanExampleKey="";
+function renderScanExamples(s){
+  const key=JSON.stringify([s.right,s.frontSide,s.backSide]);
+  if(key===scanExampleKey)return;
+  scanExampleKey=key;
+  document.querySelectorAll("[data-scan-example]").forEach(diagram=>{
+    const scan=diagram.dataset.scanExample;
+    const faces=scanExample(scan,s);
+    diagram.replaceChildren();
+    faces.forEach((face,i)=>{
+      const sample=element("span","scan-sample");
+      const paper=element("span",face.length===1?"scan-paper single":"scan-paper");
+      face.forEach(number=>{
+        paper.append(element("span",number===null?"scan-half empty":"scan-half",number===null?"—":String(number)));
+      });
+      sample.append(paper);
+      if(scan==="sheets")sample.append(element("span","scan-face-label",(Math.floor(i/2)+1)+"枚目 "+(i%2===0?"表":"裏")));
+      else sample.append(element("span","scan-face-label",(i+1)+"面目"));
+      diagram.append(sample);
+    });
+    const description=faces.map(face=>face.map(n=>n===null?"空白":String(n)).join("・")).join("、次に ");
+    document.querySelector('[data-scan-text="'+scan+'"]').textContent="コピー順： "+description+"。";
+  });
+}
 function syncMode(){
   const s=settings(),restoreMode=s.mode==="restore";
   $("impose-paper").hidden=restoreMode;
@@ -218,7 +241,7 @@ function syncMode(){
   $("restore-options").hidden=!restoreMode;
   $("front-options").hidden=!(s.scan==="separate"||s.scan==="front");
   $("back-options").hidden=s.scan!=="separate";
-  $("scan-hint").textContent=scanHints[s.scan]||"";
+  if(restoreMode)renderScanExamples(s);
   $("page-title").textContent=restoreMode?"冊子をページに戻す":"冊子印刷";
   $("intro").textContent=restoreMode?"コピーした冊子のPDFを、読む順番に1ページずつ戻します。ファイルは端末内で処理されます。":"PDFを二つ折りの冊子用に並べ替えます。ファイルは端末内で処理されます。";
   $("section-name").textContent=restoreMode?"冊子の復元":"冊子印刷";
