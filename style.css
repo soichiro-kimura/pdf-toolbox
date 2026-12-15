@@ -65,3 +65,18 @@ a{color:var(--link)}
 .scan-half.empty{background:#edf0f4;color:#667085}
 .scan-face-label{font-size:.59rem;color:var(--muted);white-space:nowrap;line-height:1.25}
 @media(max-width:380px){.scan-choice{gap:7px;padding:10px 6px}.scan-diagram{gap:3px}.scan-face-label{font-size:.55rem}.scan-paper{height:31px}}
+
+/* Crawlable tool navigation and help */
+.mode-links{display:flex;gap:8px}
+.mode-links a{flex:1;text-align:center;text-decoration:none;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:7px;padding:10px 8px;min-height:44px;font-size:.9rem;line-height:1.5;font-weight:600}
+.mode-links a[aria-current="page"]{background:var(--selection);color:var(--selection-ink);border-color:var(--accent)}
+.mode-links a[aria-disabled="true"]{opacity:.6;cursor:not-allowed}
+.help-content{margin-top:24px;max-width:850px}
+.help-content h3{font-size:.98rem;margin:20px 0 8px;font-weight:650}
+.help-content p,.help-content li{font-size:.88rem;line-height:1.75}
+.help-content ol{padding-left:1.5em;margin:0 0 16px}
+.help-content li+li{margin-top:4px}
+.help-content details{padding:10px 0}
+.help-content details p{margin:8px 0 0}
+.related-tool{padding-top:14px;border-top:1px solid var(--line);margin-top:12px!important}
+@media(max-width:680px){.mode-links a{font-size:.84rem;padding:10px 6px}}
