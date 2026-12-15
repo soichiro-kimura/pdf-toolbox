@@ -144,7 +144,9 @@ async function restore(source,s,progress=()=>{}){
 const $=id=>document.getElementById(id);
 const state={files:[],meta:[],sheet:0,token:0,loading:false,busy:false,urls:[]};
 const binding=()=>document.querySelector('input[name="binding"]:checked').value==="R";
-const settings=()=>({mode:document.querySelector('input[name="mode"]:checked').value,size:$("paper").value,right:binding(),margin:$("margin").valueAsNumber,enlarge:$("enlarge").checked,scan:document.querySelector('input[name="scan-order"]:checked').value,frontSide:$("front-side").value,backSide:$("back-side").value,split:$("split").valueAsNumber,trim:$("trim").valueAsNumber});
+const PAGE_META={"impose":{"path":"./","url":"https://soichiro-kimura.github.io/pdf-toolbox/","title":"PDFを冊子印刷用に変換・面付け【無料】 | PDF Toolbox","heading":"PDF冊子印刷・面付け","description":"PDFを中綴じ冊子印刷用に無料で変換。A3・A4・B4・B5、左開き・右開き、白紙追加、余白調整に対応。登録不要、iPhone・PCのブラウザ内で処理します。","intro":"PDFを二つ折りの冊子印刷用に面付けします。無料・登録不要。ファイルはブラウザ内で処理されます。","name":"PDF冊子印刷・面付け"},"restore":{"path":"./restore.html","url":"https://soichiro-kimura.github.io/pdf-toolbox/restore.html","title":"見開きPDFを分割・冊子のページ順を復元【無料】 | PDF Toolbox","heading":"見開きPDF分割・冊子の復元","description":"スキャンした冊子や見開きPDFを左右に分割し、読む順番に並べ替える無料ツール。中綴じ冊子の逆面付け、右開き、分割位置調整に対応。登録・アップロード不要。","intro":"コピー・スキャンした冊子の見開きPDFを左右に分割し、1ページずつ読む順番に戻します。無料・登録不要。","name":"見開きPDF分割・冊子の復元"}};
+let currentMode=document.querySelector('#mode-select a[aria-current="page"]').dataset.mode;
+const settings=()=>({mode:currentMode,size:$("paper").value,right:binding(),margin:$("margin").valueAsNumber,enlarge:$("enlarge").checked,scan:document.querySelector('input[name="scan-order"]:checked').value,frontSide:$("front-side").value,backSide:$("back-side").value,split:$("split").valueAsNumber,trim:$("trim").valueAsNumber});
 const readableError=e=>{
   if(e?.name==="EncryptedPDFError"||/encrypted/i.test(e?.message||""))return "パスワード・暗号化付きPDFには対応していません。";
   return e?.message||String(e);
@@ -162,7 +164,9 @@ function clearResults(){
 function controls(){
   $("files").disabled=state.busy||!window.PDFLib;
   $("settings").disabled=state.busy;
-  $("mode-select").disabled=state.busy;
+  $("mode-select").querySelectorAll("a").forEach(link=>{
+    if(state.busy)link.setAttribute("aria-disabled","true");else link.removeAttribute("aria-disabled");
+  });
   $("preview-file").disabled=state.busy||!state.files.length;
   $("generate").disabled=state.busy||state.loading||!window.PDFLib||!state.meta.some(m=>m&&!m.error);
   $("drop").classList.toggle("disabled",$("files").disabled);
@@ -234,6 +238,23 @@ function renderScanExamples(s){
     document.querySelector('[data-scan-text="'+scan+'"]').textContent="コピー順： "+description+"。";
   });
 }
+function syncPageMetadata(mode){
+  const m=PAGE_META[mode];
+  document.title=m.title;
+  $("page-title").textContent=m.heading;
+  $("intro").textContent=m.intro;
+  document.querySelector('meta[name="description"]').content=m.description;
+  document.querySelector('link[rel="canonical"]').href=m.url;
+  for(const [property,value] of [["og:title",m.title],["og:description",m.description],["og:url",m.url]]){
+    document.querySelector('meta[property="'+property+'"]').content=value;
+  }
+  document.querySelector('meta[name="twitter:title"]').content=m.title;
+  document.querySelector('meta[name="twitter:description"]').content=m.description;
+  $("app-schema").textContent=JSON.stringify({"@context":"https://schema.org","@type":"WebApplication",name:m.name,url:m.url,description:m.description,inLanguage:"ja",applicationCategory:"UtilitiesApplication",operatingSystem:"Web browser",browserRequirements:"JavaScript required",isAccessibleForFree:true,offers:{"@type":"Offer",price:"0",priceCurrency:"JPY"}});
+  $("mode-select").querySelectorAll("a").forEach(link=>{
+    if(link.dataset.mode===mode)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
+  });
+}
 function syncMode(){
   const s=settings(),restoreMode=s.mode==="restore";
   $("impose-paper").hidden=restoreMode;
@@ -242,8 +263,7 @@ function syncMode(){
   $("front-options").hidden=!(s.scan==="separate"||s.scan==="front");
   $("back-options").hidden=s.scan!=="separate";
   if(restoreMode)renderScanExamples(s);
-  $("page-title").textContent=restoreMode?"冊子をページに戻す":"冊子印刷";
-  $("intro").textContent=restoreMode?"コピーした冊子のPDFを、読む順番に1ページずつ戻します。ファイルは端末内で処理されます。":"PDFを二つ折りの冊子用に並べ替えます。ファイルは端末内で処理されます。";
+  syncPageMetadata(s.mode);
   $("section-name").textContent=restoreMode?"冊子の復元":"冊子印刷";
   $("preview-heading").textContent=restoreMode?"復元プレビュー":"面付けプレビュー";
   $("print-guide").hidden=restoreMode;
@@ -354,7 +374,28 @@ drop.addEventListener("dragover",e=>{e.preventDefault();if(!state.busy)drop.clas
 drop.addEventListener("dragleave",()=>drop.classList.remove("dragging"));
 drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("dragging");if(!state.busy&&e.dataTransfer.files.length)selectFiles(e.dataTransfer.files);});
 $("settings").addEventListener("input",()=>{syncMode();renderPreview();if(state.urls.length)$("status").textContent="設定が変更されました。再生成すると反映されます。";});
-$("mode-select").addEventListener("change",()=>{state.sheet=0;clearResults();$("status").textContent="";syncMode();renderPreview();controls();});
+function switchMode(mode){
+  if(mode===currentMode)return;
+  currentMode=mode;state.sheet=0;
+  if(!state.busy){clearResults();$("status").textContent="";}
+  syncMode();renderPreview();controls();
+}
+$("mode-select").addEventListener("click",e=>{
+  const link=e.target.closest("a[data-mode]");
+  if(!link)return;
+  if(state.busy){e.preventDefault();return;}
+  if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  const mode=link.dataset.mode;
+  if(mode===currentMode)return;
+  try{history.pushState(null,"",link.href);}
+  catch(err){location.assign(link.href);return;}
+  switchMode(mode);
+});
+window.addEventListener("popstate",()=>{
+  const mode=location.pathname.endsWith("/restore.html")?"restore":"impose";
+  switchMode(mode);
+});
 $("preview-file").onchange=()=>{state.sheet=0;renderPreview();};
 $("previous").onclick=()=>{state.sheet--;renderPreview();};$("next").onclick=()=>{state.sheet++;renderPreview();};
 $("generate").onclick=generate;
