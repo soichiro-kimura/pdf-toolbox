@@ -1,10 +1,10 @@
-const CACHE="pdf-toolbox-v1";
+const CACHE="pdf-toolbox-v2";
 const CDN="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
 const ASSETS=["./","./index.html","./style.css","./booklet.js","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
-    await cache.addAll([...ASSETS,new Request(CDN,{mode:"cors",credentials:"omit"})]);
+    await cache.addAll([...ASSETS.map(path=>new Request(new URL(path,self.registration.scope),{cache:"reload"})),new Request(CDN,{mode:"cors",credentials:"omit"})]);
     await self.skipWaiting();
   })());
 });
